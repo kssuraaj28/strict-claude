@@ -43,7 +43,15 @@ profile=$(cat <<EOF
 
 (allow file* (subpath "$cfg_dir"))
 
+
 (allow network-outbound (remote ip "localhost:8080"))
+
+; Trying to get it to log in
+(allow mach-lookup)
+(allow file-read*)
+(allow file-write*)
+(allow process-fork)
+(allow process-exec*)
 ; Apparently there's some newer syntax or something
 EOF
 )

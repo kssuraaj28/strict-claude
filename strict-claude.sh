@@ -24,21 +24,17 @@ profile=$(cat <<EOF
 (import "system.sb") ; Some Macos stuff sb = seatbelt
 ; literal | regex | subpath
 (allow process-exec (literal "$bin")) ; Allow to run the current command
-; (allow file-read-metadata (literal "$bin")) 
+
+
+(allow file* (subpath "$claude_tmp")) ; Scratchpad.. Maybe control this too..
 
 (allow file-read-metadata (subpath "$script_dir")) 
 (allow file-read-data (subpath "$script_dir")) 
 
-(allow file-write-create (literal "$claude_tmp"))
-(allow file-read-metadata (literal "$claude_tmp"))
-(allow file-read-data (literal "$claude_tmp"))
-
 (allow file-read-data (literal "$mitm_pm"))
 (allow file-read-metadata (literal "$mitm_pm"))
 
-(allow file-read-data (literal "/dev/tty"))
-(allow file-ioctl  ; Any of these pattern
-    ;(literal "/dev/tty")
+(allow file-ioctl  ; Any of these patterns
     (regex #"^/dev/ttys[0-9]+$"))
 
 (allow file* (subpath "$cfg_dir"))
@@ -49,16 +45,13 @@ profile=$(cat <<EOF
 ; Trying to get it to log in
 (allow mach-lookup (global-name "com.apple.SecurityServer"))
 ; local is only for file paths. global-name is something else
-(allow file-read* (subpath "/Users/sunny") )
-(allow file-write*)
+
 (allow process-fork)
-(allow process-exec*)
-; Apparently there's some newer syntax or something
+(allow process-exec (with no-sandbox) (literal "$(which security)"))
 EOF
 )
 
 export HTTPS_PROXY="http://localhost:8080" #mitmproxy.sh
-
 
 export NODE_EXTRA_CA_CERTS="$mitm_pm" #A file with all the certs
 exec sandbox-exec -p "$profile" "$bin" "${@:2}"

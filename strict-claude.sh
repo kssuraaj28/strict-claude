@@ -3,11 +3,18 @@
 set -euo pipefail
 script_dir="$( cd "$( dirname "$(realpath "${BASH_SOURCE[0]}")" )" >/dev/null 2>&1 && pwd )"
 
+mitm_pm="$(mktemp)-cert"
+curl -x http://127.0.0.1:8080 http://mitm.it/cert/pem -o "$mitm_pm" # The public cert
+mitm_pm="$(realpath "$mitm_pm")"
+# Claude does not use the macos keychain. It's some node nonsense
+
+
+
 bin=$(which claude)
 bin=$(realpath "$bin") # The realpath is what is checked 
 
-
 claude_tmp="/private/tmp/claude-$(id -u)"
+cfg_dir=$(realpath $CLAUDE_CONFIG_DIR)
 
 # deny default = deny everything
 # allow to actually run the binary itself
@@ -26,6 +33,16 @@ profile=$(cat <<EOF
 (allow file-read-metadata (literal "$claude_tmp"))
 (allow file-read-data (literal "$claude_tmp"))
 
+(allow file-read-data (literal "$mitm_pm"))
+(allow file-read-metadata (literal "$mitm_pm"))
+
+(allow file-read-data (literal "/dev/tty"))
+(allow file-ioctl  ; Any of these pattern
+    ;(literal "/dev/tty")
+    (regex #"^/dev/ttys[0-9]+$"))
+
+(allow file* (subpath "$cfg_dir"))
+
 (allow network-outbound (remote ip "localhost:8080"))
 ; Apparently there's some newer syntax or something
 EOF
@@ -33,9 +50,6 @@ EOF
 
 export HTTPS_PROXY="http://localhost:8080" #mitmproxy.sh
 
-mitm_pm="$(mktemp)-cert"
-curl -x http://127.0.0.1:8080 http://mitm.it/cert/pem -o "$mitm_pm" # The public cert
-# Claude does not use the macos keychain. It's some node nonsense
 
 export NODE_EXTRA_CA_CERTS="$mitm_pm" #A file with all the certs
 exec sandbox-exec -p "$profile" "$bin" "${@:2}"

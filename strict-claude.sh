@@ -47,8 +47,9 @@ profile=$(cat <<EOF
 (allow network-outbound (remote ip "localhost:8080"))
 
 ; Trying to get it to log in
-(allow mach-lookup)
-(allow file-read*)
+(allow mach-lookup (global-name "com.apple.SecurityServer"))
+; local is only for file paths. global-name is something else
+(allow file-read* (subpath "/Users/sunny") )
 (allow file-write*)
 (allow process-fork)
 (allow process-exec*)

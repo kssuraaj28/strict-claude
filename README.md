@@ -15,3 +15,6 @@ MacOS sandbox for claude
 - Control which websites are accessed via `mitmproxy.sh`
 - Control the current directory that claude gets to know about?
 - Automate the mitmproxy + .. other steps into one command..
+
+# Notes
+- The error for a missing file is different from the error for a nonexistant file

@@ -22,25 +22,18 @@ profile=$(cat <<EOF
 (version 1)
 (deny default) ; Deny everything
 (import "system.sb") ; Some Macos stuff sb = seatbelt
+
 ; literal | regex | subpath
 (allow process-exec (literal "$bin")) ; Allow to run the current command
 
-
 (allow file* (subpath "$claude_tmp")) ; Scratchpad.. Maybe control this too..
-
-(allow file-read-metadata (subpath "$script_dir")) 
-(allow file-read-data (subpath "$script_dir")) 
-
-(allow file-read-data (literal "$mitm_pm"))
-(allow file-read-metadata (literal "$mitm_pm"))
-
-(allow file-ioctl  ; Any of these patterns
-    (regex #"^/dev/ttys[0-9]+$"))
-
 (allow file* (subpath "$cfg_dir"))
 
 
 (allow network-outbound (remote ip "localhost:8080"))
+
+(allow file-ioctl  ; Any of these patterns
+    (regex #"^/dev/ttys[0-9]+$"))
 
 ; Trying to get it to log in
 (allow mach-lookup (global-name "com.apple.SecurityServer"))
@@ -48,6 +41,16 @@ profile=$(cat <<EOF
 
 (allow process-fork)
 (allow process-exec (with no-sandbox) (literal "$(which security)"))
+
+
+
+(allow file-read-metadata (literal "$script_dir")) 
+(allow file-read-data (literal "$script_dir")) 
+
+(allow file-read-data (literal "$mitm_pm"))
+(allow file-read-metadata (literal "$mitm_pm"))
+
+
 EOF
 )
 

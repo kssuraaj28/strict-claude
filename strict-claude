@@ -3,7 +3,7 @@
 set -euo pipefail
 
 mitm_pm="$(mktemp)-cert"
-curl -x http://127.0.0.1:8080 http://mitm.it/cert/pem -o "$mitm_pm" # The public cert
+curl --no-progress-meter -x http://127.0.0.1:8080 http://mitm.it/cert/pem -o "$mitm_pm" # The public cert
 mitm_pm="$(realpath "$mitm_pm")"
 # Claude does not use the macos keychain. It's some node nonsense
 
@@ -54,7 +54,6 @@ EOF
 )
 
 export HTTPS_PROXY="http://localhost:8080" #mitmproxy.sh
-
 export NODE_EXTRA_CA_CERTS="$mitm_pm" #A file with all the certs
 
 exec sandbox-exec -p "$profile" "$bin" "$@"

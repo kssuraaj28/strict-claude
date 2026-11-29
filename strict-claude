@@ -43,8 +43,7 @@ profile=$(cat <<EOF
 (allow process-exec (with no-sandbox) (literal "$(which security)"))
 
 
-
-(allow file-read-metadata (literal "$script_dir")) 
+(allow file-read-metadata (literal "$script_dir")) ;Claude fails without this
 (allow file-read-data (literal "$script_dir")) 
 
 (allow file-read-data (literal "$mitm_pm"))

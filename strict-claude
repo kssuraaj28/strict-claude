@@ -29,10 +29,9 @@ profile=$(cat <<EOF
 (allow file* (subpath "$claude_tmp")) ; Scratchpad.. Maybe control this too..
 (allow file* (subpath "$cfg_dir"))
 
-
 (allow network-outbound (remote ip "localhost:8080"))
 
-(allow file-ioctl  ; Any of these patterns
+(allow file-ioctl  ;Otherwise, the terminal gets cooked
     (regex #"^/dev/ttys[0-9]+$"))
 
 ; Trying to get it to log in
@@ -41,7 +40,6 @@ profile=$(cat <<EOF
 
 (allow process-fork)
 (allow process-exec (with no-sandbox) (literal "$(which security)"))
-
 
 (allow file-read-metadata (literal "$script_dir")) ;Claude fails without this
 (allow file-read-data (literal "$script_dir")) 

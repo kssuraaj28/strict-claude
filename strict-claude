@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # strict-run.sh CMD [ARGS...] — run CMD under the strictest usable Seatbelt profile.
 set -euo pipefail
-script_dir="$( cd "$( dirname "$(realpath "${BASH_SOURCE[0]}")" )" >/dev/null 2>&1 && pwd )"
 
 mitm_pm="$(mktemp)-cert"
 curl -x http://127.0.0.1:8080 http://mitm.it/cert/pem -o "$mitm_pm" # The public cert
@@ -9,6 +8,7 @@ mitm_pm="$(realpath "$mitm_pm")"
 # Claude does not use the macos keychain. It's some node nonsense
 
 
+cwd=$(pwd -P) # -P is the realpath
 
 bin=$(which claude)
 bin=$(realpath "$bin") # The realpath is what is checked 
@@ -41,8 +41,10 @@ profile=$(cat <<EOF
 (allow process-fork)
 (allow process-exec (with no-sandbox) (literal "$(which security)"))
 
-(allow file-read-metadata (literal "$script_dir")) ;Claude fails without this
-(allow file-read-data (literal "$script_dir")) 
+; I'm curious how claude gets to know the path.
+; In any case, claude fails without this
+(allow file-read-metadata (literal "$cwd")) 
+(allow file-read-data (literal "$cwd")) 
 
 (allow file-read-data (literal "$mitm_pm"))
 (allow file-read-metadata (literal "$mitm_pm"))
@@ -54,4 +56,5 @@ EOF
 export HTTPS_PROXY="http://localhost:8080" #mitmproxy.sh
 
 export NODE_EXTRA_CA_CERTS="$mitm_pm" #A file with all the certs
+
 exec sandbox-exec -p "$profile" "$bin" "${@:2}"

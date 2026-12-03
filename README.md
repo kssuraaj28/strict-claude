@@ -1,4 +1,4 @@
-# Controlling AI (LLMSpec branch)
+# Controlling AI
 MacOS sandbox for claude
 
 # Normal usage

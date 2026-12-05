@@ -2,6 +2,11 @@
 # strict-run.sh CMD [ARGS...] — run CMD under the strictest usable Seatbelt profile.
 set -euo pipefail
 
+# Cleaning up env
+for v in $(compgen -e); do
+  case "$v" in CLAUDE_CONFIG_DIR|COLORTERM|LOGNAME|PWD|PATH|HOME|TERM|USER|SHELL) ;; *) unset "$v" ;; esac
+done
+
 mitm_pm="$(mktemp)-cert"
 curl --no-progress-meter -x http://127.0.0.1:8080 http://mitm.it/cert/pem -o "$mitm_pm" # The public cert
 mitm_pm="$(realpath "$mitm_pm")"

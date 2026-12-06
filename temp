@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# TESTING ONLY
+export STRICT_CLAUDE_CFG='{"claude_cfg_dir":"/Users/sunny/Misc/claude-cfg/personal", "age": 36}'
+
+# Cleaning up env
+for v in $(compgen -e); do
+  case "$v" in STRICT_CLAUDE_CFG|COLORTERM|LOGNAME|PWD|PATH|HOME|TERM|USER|SHELL) ;; *) unset "$v" ;; esac
+done
+
+eval "$(./jsontosh.py "$STRICT_CLAUDE_CFG")"; unset STRICT_CLAUDE_CFG
+working_dir="$working_dir"
+proxy_port="$proxy_port"
+claude_cfg_dir="$claude_cfg_dir"
+
+cd "$working_dir"; cwd=$(pwd -P) # -P is the realpath
+
+proxy_addr="http://127.0.0.1:$proxy_port"
+
+mitm_pm="$(mktemp)-cert"
+curl --no-progress-meter -x "$proxy_addr" http://mitm.it/cert/pem -o "$mitm_pm" # The public cert
+mitm_pm="$(realpath "$mitm_pm")"
+
+export HTTPS_PROXY="$proxy_addr"
+export NODE_EXTRA_CA_CERTS="$mitm_pm" #A file with all the certs. Claude does not use the macos keychain. It's some node nonsense
+export CLAUDE_CONFIG_DIR="$(realpath "$claude_cfg_dir")"
+
+bin=$(which claude)
+bin=$(realpath "$bin") # The realpath is what is checked 
+
+claude_tmp="/private/tmp/claude-$(id -u)"
+
+
+# deny default = deny everything
+# allow to actually run the binary itself
+profile=$(cat <<EOF
+(version 1)
+(deny default) ; Deny everything
+(import "system.sb") ; Some Macos stuff sb = seatbelt
+
+; literal | regex | subpath
+(allow process-exec (literal "$bin")) ; Allow to run the current command
+
+(allow file* (subpath "$claude_tmp")) ; Scratchpad.. Maybe control this too..
+(allow file* (subpath "$CLAUDE_CONFIG_DIR"))
+
+(allow network-outbound (remote ip "localhost:8080"))
+
+(allow file-ioctl  ;Otherwise, the terminal gets cooked
+    (regex #"^/dev/ttys[0-9]+$"))
+
+; Trying to get it to log in
+(allow mach-lookup (global-name "com.apple.SecurityServer"))
+; local is only for file paths. global-name is something else
+
+(allow process-fork)
+(allow process-exec (with no-sandbox) (literal "$(which security)"))
+
+; I'm curious how claude gets to know the path.
+; In any case, claude fails without this
+(allow file-read-metadata (literal "$cwd")) 
+(allow file-read-data (literal "$cwd")) 
+
+(allow file-read-data (literal "$mitm_pm"))
+(allow file-read-metadata (literal "$mitm_pm"))
+EOF
+)
+
+exec sandbox-exec -p "$profile" "$bin" "$@"

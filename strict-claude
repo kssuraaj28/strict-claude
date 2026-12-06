@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# strict-run.sh CMD [ARGS...] — run CMD under the strictest usable Seatbelt profile.
 set -euo pipefail
 
 # Cleaning up env
@@ -55,7 +54,6 @@ profile=$(cat <<EOF
 
 (allow file-read-data (literal "$mitm_pm"))
 (allow file-read-metadata (literal "$mitm_pm"))
-
 
 EOF
 )

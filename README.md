@@ -3,13 +3,13 @@ MacOS sandbox for claude
 
 # Normal usage
 - In the background, run `mitmproxy.sh`
-- `strict-claude` runs claude in a strict sandbox
+- `default-cfg-wrapper` runs claude in a strict sandbox, using your `$CLAUDE_CONFIG_DIR`. 
+It uses `strict-claude` under the hood.
 - Use `sandbox-live-log.sh` to see interesting syscall blocks
 - Use `browser-to-proxy.sh` to test the proxy.
 
 # Setup
 - The sandbox is too restricted, and `/login` fails. Use unrestricted claude for just the `/login`
-- This setup assumes that $CLAUDE_CONFIG_DIR is set. In the future, I might make a custom config dir
 
 # TODOs
 - Control which websites are accessed via `mitmproxy.sh`

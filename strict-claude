@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# TESTING ONLY
-export STRICT_CLAUDE_CFG='{"claude_cfg_dir":"/Users/sunny/Misc/claude-cfg/personal", "age": 36}'
-
 # Cleaning up env
 for v in $(compgen -e); do
   case "$v" in STRICT_CLAUDE_CFG|COLORTERM|LOGNAME|PWD|PATH|HOME|TERM|USER|SHELL) ;; *) unset "$v" ;; esac
 done
 
 eval "$(./jsontosh.py "$STRICT_CLAUDE_CFG")"; unset STRICT_CLAUDE_CFG
+
 working_dir="$working_dir"
 proxy_port="$proxy_port"
 claude_cfg_dir="$claude_cfg_dir"

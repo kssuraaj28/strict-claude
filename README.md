@@ -13,7 +13,7 @@ It uses `strict-claude` under the hood.
 
 # TODOs
 - Control which websites are accessed via `mitmproxy.sh`
-- Control the current directory that claude gets to know about?
+- Relax the sandbox. Allow bash + access to the cwd?
 - Automate the mitmproxy + .. other steps into one command..
 - Websearch still works.
 

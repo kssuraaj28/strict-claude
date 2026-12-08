@@ -69,3 +69,4 @@ EOF
 )
 
 exec sandbox-exec -p "$profile" "$bin" "$@"
+# exec "$bin" "$@"

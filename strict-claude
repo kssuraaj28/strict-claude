@@ -16,6 +16,7 @@ claude_cfg_dir="$claude_cfg_dir"
 
 cwd=$(pwd -P) # -P is the realpath
 
+# TODO: proxy_addr, mitm_pm, etc. all of this can be done via python..
 proxy_addr="http://127.0.0.1:$proxy_port"
 
 mitm_pm="$(mktemp)-cert"

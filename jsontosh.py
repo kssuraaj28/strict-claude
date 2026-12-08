@@ -17,7 +17,10 @@ def set_claude_cfg():
     output_data['claude_cfg_dir'] = ret
 
 def set_proxy_port():
-    output_data['proxy_port'] = 8080
+    prt = inp_data['proxy_port']
+    if not isinstance(prt, int):
+        raise TypeError
+    output_data['proxy_port'] = prt
 
 
 def print_final() -> None:

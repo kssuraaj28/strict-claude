@@ -2,6 +2,7 @@
 set -euo pipefail
 script_dir="$( cd "$( dirname "$(realpath "${BASH_SOURCE[0]}")" )" >/dev/null 2>&1 && pwd )"
 
-export STRICT_CLAUDE_CFG="{\"claude_cfg_dir\":\"$CLAUDE_CONFIG_DIR\"}"
+# TODO: Beautiful bash.. Maybe jq?
+export STRICT_CLAUDE_CFG="{\"claude_cfg_dir\":\"$CLAUDE_CONFIG_DIR\", \"proxy_port\" : 8080}"
 
 exec "$script_dir/strict-claude" "$@"

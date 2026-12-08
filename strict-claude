@@ -11,12 +11,10 @@ done
 
 eval "$("$script_dir/jsontosh.py" "$STRICT_CLAUDE_CFG")"; unset STRICT_CLAUDE_CFG
 
-
-working_dir="$working_dir"
 proxy_port="$proxy_port"
 claude_cfg_dir="$claude_cfg_dir"
 
-cd "$working_dir"; cwd=$(pwd -P) # -P is the realpath
+cwd=$(pwd -P) # -P is the realpath
 
 proxy_addr="http://127.0.0.1:$proxy_port"
 

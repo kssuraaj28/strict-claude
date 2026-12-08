@@ -16,9 +16,6 @@ def set_claude_cfg():
         raise RuntimeError(f"{ret} is not a valid directory")
     output_data['claude_cfg_dir'] = ret
 
-def set_pwd():
-    output_data['working_dir'] = Path.cwd()
-
 def set_proxy_port():
     output_data['proxy_port'] = 8080
 
@@ -28,6 +25,5 @@ def print_final() -> None:
         print (f"{k}={shlex.quote(str(v))}")
 
 set_claude_cfg()
-set_pwd()
 set_proxy_port()
 print_final()

@@ -61,12 +61,6 @@ profile=$(cat <<EOF
 
 (allow process-fork)
 (allow process-exec (with no-sandbox) (literal "$(which security)"))
-
-; (allow process-exec) ; Need to allow everything
-; (allow file-read* (subpath "/bin")) 
-; (allow file-read* (subpath "/opt/homebrew")) 
-; (allow file-read* (subpath "/usr/bin")) 
-; (allow file* (subpath "$cwd"))
 EOF
 )
 

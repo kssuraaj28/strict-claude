@@ -13,9 +13,6 @@ done
 eval "$("$script_dir/jsontosh.py" "$STRICT_CLAUDE_CFG")"; unset STRICT_CLAUDE_CFG
 
 
-export HTTPS_PROXY="$proxy_addr"
-export NODE_EXTRA_CA_CERTS="$mitm_pm" #A file with all the certs. Claude does not use the macos keychain. It's some node nonsense
-export CLAUDE_CONFIG_DIR="$claude_cfg_dir"
 
 bin=$(which claude)
 bin=$(realpath "$bin") # The realpath is what is checked 
@@ -34,7 +31,7 @@ profile=$(cat <<EOF
 (allow process-exec (literal "$bin")) ; Allow to run the current command
 ; Scratchpad.. Maybe control this too.. Maybe make it a regex of things starting with claude
 (allow file* (subpath "$claude_tmp"))
-(allow file* (subpath "$CLAUDE_CONFIG_DIR"))
+(allow file* (subpath "$claude_cfg_dir"))
 
 ; I'm curious how claude gets to know the path.
 ; In any case, claude fails without this
@@ -55,5 +52,8 @@ profile=$(cat <<EOF
 EOF
 )
 
+export HTTPS_PROXY="$proxy_addr"
+export NODE_EXTRA_CA_CERTS="$mitm_pm" #A file with all the certs. Claude does not use the macos keychain. It's some node nonsense
+export CLAUDE_CONFIG_DIR="$claude_cfg_dir"
 exec sandbox-exec -p "$profile" "$bin" "$@"
 # exec "$bin" "$@"

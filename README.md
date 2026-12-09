@@ -26,6 +26,7 @@ It uses `strict-claude` under the hood.
        proxy in unsafe mode of curl.
     -  The right way is to configure the mitmproxy also
 
+- Just combine strict claude + .py
 - Automate the mitmproxy + .. other steps into one command..
 - Websearch still works.
 

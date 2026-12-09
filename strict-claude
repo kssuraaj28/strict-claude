@@ -12,14 +12,6 @@ done
 
 eval "$("$script_dir/jsontosh.py" "$STRICT_CLAUDE_CFG")"; unset STRICT_CLAUDE_CFG
 
-
-
-bin=$(which claude)
-bin=$(realpath "$bin") # The realpath is what is checked 
-
-claude_tmp="/private/tmp/claude-$(id -u)"
-
-
 # deny default = deny everything
 # allow to actually run the binary itself
 profile=$(cat <<EOF

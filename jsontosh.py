@@ -2,7 +2,9 @@
 """Writes output meant to be sourced by a shell script"""
 # pyright: standard
 import json
+import os
 import shlex
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -18,6 +20,14 @@ def set_claude_cfg():
     if not ret.is_dir():
         raise RuntimeError(f"{ret} is not a valid directory")
     output_data['claude_cfg_dir'] = ret
+
+def set_bin():
+    cmd_path = shutil.which("claude")
+    if cmd_path is None:
+        raise TypeError
+    cmd_path = Path(cmd_path).resolve()
+    output_data['bin'] = cmd_path
+
 
 def set_proxy():
     prt = inp_data['proxy_port']
@@ -40,6 +50,9 @@ def set_proxy():
 def set_cwd():
     output_data['cwd'] = Path.cwd().resolve()
 
+def set_claude_tmp():
+    output_data['claude_tmp'] = Path(f"/private/tmp/claude-{os.getuid()}")
+
 
 def print_final() -> None:
     for k, v in output_data.items():
@@ -48,4 +61,6 @@ def print_final() -> None:
 set_claude_cfg()
 set_proxy()
 set_cwd()
+set_bin()
+set_claude_tmp()
 print_final()

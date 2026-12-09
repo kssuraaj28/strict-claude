@@ -2,29 +2,20 @@
 set -euo pipefail
 script_dir="$( cd "$( dirname "$(realpath "${BASH_SOURCE[0]}")" )" >/dev/null 2>&1 && pwd )"
 
+# TODO: all of this can be done via python..
+# We should be eval ....; then sandbox
 
 # Cleaning up env
 for v in $(compgen -e); do
   case "$v" in STRICT_CLAUDE_CFG|COLORTERM|LOGNAME|PWD|PATH|HOME|TERM|USER|SHELL) ;; *) unset "$v" ;; esac
 done
 
-
 eval "$("$script_dir/jsontosh.py" "$STRICT_CLAUDE_CFG")"; unset STRICT_CLAUDE_CFG
 
-proxy_addr="$proxy_addr"
-claude_cfg_dir="$claude_cfg_dir"
-
-cwd=$(pwd -P) # -P is the realpath
-
-# TODO: mitm_pm, etc. all of this can be done via python..
-
-mitm_pm="$(mktemp)-cert"
-curl --no-progress-meter -x "$proxy_addr" http://mitm.it/cert/pem -o "$mitm_pm" # The public cert
-mitm_pm="$(realpath "$mitm_pm")"
 
 export HTTPS_PROXY="$proxy_addr"
 export NODE_EXTRA_CA_CERTS="$mitm_pm" #A file with all the certs. Claude does not use the macos keychain. It's some node nonsense
-export CLAUDE_CONFIG_DIR="$(realpath "$claude_cfg_dir")"
+export CLAUDE_CONFIG_DIR="$claude_cfg_dir"
 
 bin=$(which claude)
 bin=$(realpath "$bin") # The realpath is what is checked 

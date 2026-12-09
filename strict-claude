@@ -42,9 +42,14 @@ profile=$(cat <<EOF
 
 ; literal | regex | subpath
 (allow process-exec (literal "$bin")) ; Allow to run the current command
-
-(allow file* (subpath "$claude_tmp")) ; Scratchpad.. Maybe control this too..
+; Scratchpad.. Maybe control this too.. Maybe make it a regex of things starting with claude
+(allow file* (subpath "$claude_tmp"))
 (allow file* (subpath "$CLAUDE_CONFIG_DIR"))
+
+; I'm curious how claude gets to know the path.
+; In any case, claude fails without this
+(allow file-read* (literal "$cwd")) 
+(allow file-read* (literal "$mitm_pm"))
 
 (allow network-outbound (remote ip "localhost:8080"))
 
@@ -57,14 +62,6 @@ profile=$(cat <<EOF
 
 (allow process-fork)
 (allow process-exec (with no-sandbox) (literal "$(which security)"))
-
-; I'm curious how claude gets to know the path.
-; In any case, claude fails without this
-(allow file-read-metadata (literal "$cwd")) 
-(allow file-read-data (literal "$cwd")) 
-
-(allow file-read-data (literal "$mitm_pm"))
-(allow file-read-metadata (literal "$mitm_pm"))
 EOF
 )
 

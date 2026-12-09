@@ -1,0 +1,103 @@
+#!/usr/bin/env -S uv run
+"""Writes output meant to be sourced by a shell script"""
+# TODO: I'd like to not have .py as the extension
+# pyright: standard
+import json
+import os
+import shutil
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+import requests
+
+
+@dataclass(frozen=True)
+class ResolvedPath:
+    content: Path
+    def __init__(self, path: str | Path):
+        object.__setattr__(self, "content", Path(path).resolve())
+
+    def shlex_quote(self):
+        import shlex
+        return shlex.quote(str(self.content))
+
+# binary path
+def resolved_binpath(inp: str):
+    ret = shutil.which(inp)
+    if ret is None:
+        raise TypeError
+    return  ResolvedPath(ret)
+
+CLAUDE_PATH = resolved_binpath('claude')
+SECURITY_PATH = resolved_binpath('security')
+
+def generate_seatbelt_and_env(claude_cfg_dir: ResolvedPath, proxy_port: int):
+    # claude_cfg
+    if not claude_cfg_dir.content.is_dir():
+        raise RuntimeError(f"{claude_cfg_dir} is not a valid directory")
+
+
+
+    proxy_addr = f'http://127.0.0.1:{proxy_port}'
+
+    def gen_proxy_certfile():
+        proxy_certfile = Path(tempfile.mkdtemp()) / "mitm-cert.pem"
+
+        r = requests.get(
+            "http://mitm.it/cert/pem",
+            proxies={"http": proxy_addr},
+            timeout=10,
+        )
+        r.raise_for_status()
+        proxy_certfile.write_bytes(r.content)  # The public cert
+        return ResolvedPath(proxy_certfile)
+
+    proxy_certfile = gen_proxy_certfile()
+    cwd = ResolvedPath(Path.cwd())
+    claude_tmp = ResolvedPath(f"/private/tmp/claude-{os.getuid()}")
+
+    sb = f'''
+(version 1)
+(deny default) ; Deny everything
+(import "system.sb") ; Some Macos stuff sb = seatbelt
+
+; literal | regex | subpath
+(allow process-exec (literal "{CLAUDE_PATH.shlex_quote()}")) ; Allow to run the current command
+; Scratchpad.. Maybe control this too.. Maybe make it a regex of things starting with claude
+(allow file* (subpath "{claude_tmp.shlex_quote()}"))
+(allow file* (subpath "{claude_cfg_dir.shlex_quote()}"))
+
+; I'm curious how claude gets to know the path.
+; In any case, claude fails without this
+(allow file-read* (literal "{cwd.shlex_quote()}")) 
+(allow file-read* (literal "{proxy_certfile.shlex_quote()}"))
+
+(allow network-outbound (remote ip "localhost:{proxy_port}"))
+
+(allow file-ioctl  ;Otherwise, the terminal gets cooked
+    (regex #"^/dev/ttys[0-9]+$"))
+
+; Trying to get it to log in
+(allow mach-lookup (global-name "com.apple.SecurityServer"))
+; local is only for file paths. global-name is something else
+
+(allow process-fork)
+(allow process-exec (with no-sandbox) (literal "{SECURITY_PATH.shlex_quote()}"))
+'''
+    env = {k: v for k, v in os.environ.items() if k in {'COLORTERM','LOGNAME', 'PWD', 'PATH', 'HOME', 'TERM', 'USER', 'SHELL'}}
+    env['HTTPS_PROXY'] = proxy_addr
+    env['NODE_EXTRA_CA_CERTS'] = proxy_certfile.shlex_quote()
+    env['CLAUDE_CONFIG_DIR'] = claude_cfg_dir.shlex_quote()
+    return sb, env
+
+
+
+
+if __name__ == '__main__':
+    inp_data = json.loads(os.environ["STRICT_CLAUDE_CFG"])
+    cfgdir = ResolvedPath(inp_data['claude_cfg_dir'])
+    port = inp_data['proxy_port']
+    sb, env = generate_seatbelt_and_env(cfgdir, port)
+    os.execvpe('sandbox-exec', ['sandbox-exec', '-p', sb, str(CLAUDE_PATH.content) , *sys.argv[1:]], env)

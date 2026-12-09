@@ -11,13 +11,12 @@ done
 
 eval "$("$script_dir/jsontosh.py" "$STRICT_CLAUDE_CFG")"; unset STRICT_CLAUDE_CFG
 
-proxy_port="$proxy_port"
+proxy_addr="$proxy_addr"
 claude_cfg_dir="$claude_cfg_dir"
 
 cwd=$(pwd -P) # -P is the realpath
 
-# TODO: proxy_addr, mitm_pm, etc. all of this can be done via python..
-proxy_addr="http://127.0.0.1:$proxy_port"
+# TODO: mitm_pm, etc. all of this can be done via python..
 
 mitm_pm="$(mktemp)-cert"
 curl --no-progress-meter -x "$proxy_addr" http://mitm.it/cert/pem -o "$mitm_pm" # The public cert

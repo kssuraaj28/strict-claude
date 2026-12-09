@@ -20,7 +20,7 @@ def set_proxy_port():
     prt = inp_data['proxy_port']
     if not isinstance(prt, int):
         raise TypeError
-    output_data['proxy_port'] = prt
+    output_data['proxy_addr'] = f'http://127.0.0.1:{prt}'
 
 
 def print_final() -> None:

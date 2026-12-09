@@ -4,6 +4,7 @@
 # pyright: standard
 import json
 import os
+import pwd
 import shutil
 import sys
 import tempfile
@@ -33,11 +34,13 @@ def resolved_binpath(inp: str):
 CLAUDE_PATH = resolved_binpath('claude')
 SECURITY_PATH = resolved_binpath('security')
 
-def generate_seatbelt_and_env(claude_cfg_dir: ResolvedPath, proxy_port: int):
+def generate_seatbelt_and_env(claude_cfg_dir: ResolvedPath, proxy_port: int, relax: bool):
+    '''relax relaxes so that claude is a better sensible default. 
+    You should be able to write to the working directory, and run other commands.
+    In the future, we can be more fine-grained'''
     # claude_cfg
     if not claude_cfg_dir.content.is_dir():
         raise RuntimeError(f"{claude_cfg_dir} is not a valid directory")
-
 
 
     proxy_addr = f'http://127.0.0.1:{proxy_port}'
@@ -57,6 +60,19 @@ def generate_seatbelt_and_env(claude_cfg_dir: ResolvedPath, proxy_port: int):
     proxy_certfile = gen_proxy_certfile()
     cwd = ResolvedPath(Path.cwd())
     claude_tmp = ResolvedPath(f"/private/tmp/claude-{os.getuid()}")
+
+
+    relax_sb: str = ''
+    if relax:
+        # The /tmp write is a little bit extra, but okay
+        # There's a bashrc error, but whatever. I could probable PATH override
+        relax_sb =f'''
+(allow process-exec) ; Need to allow everything
+(allow file-read* (subpath "/bin")) 
+(allow file-read* (subpath "/opt/homebrew")) 
+(allow file-read* (subpath "/usr/bin")) 
+(allow file* (subpath "{ResolvedPath("/tmp").shlex_quote()}")) 
+(allow file* (subpath "{cwd.shlex_quote()}"))'''
 
     sb = f'''
 (version 1)
@@ -85,6 +101,8 @@ def generate_seatbelt_and_env(claude_cfg_dir: ResolvedPath, proxy_port: int):
 
 (allow process-fork)
 (allow process-exec (with no-sandbox) (literal "{SECURITY_PATH.shlex_quote()}"))
+
+{relax_sb}
 '''
     env = {k: v for k, v in os.environ.items() if k in {'COLORTERM','LOGNAME', 'PWD', 'PATH', 'HOME', 'TERM', 'USER', 'SHELL'}}
     env['HTTPS_PROXY'] = proxy_addr
@@ -99,5 +117,6 @@ if __name__ == '__main__':
     inp_data = json.loads(os.environ["STRICT_CLAUDE_CFG"])
     cfgdir = ResolvedPath(inp_data['claude_cfg_dir'])
     port = inp_data['proxy_port']
-    sb, env = generate_seatbelt_and_env(cfgdir, port)
+    relax = inp_data['relax']
+    sb, env = generate_seatbelt_and_env(cfgdir, port, relax)
     os.execvpe('sandbox-exec', ['sandbox-exec', '-p', sb, str(CLAUDE_PATH.content) , *sys.argv[1:]], env)

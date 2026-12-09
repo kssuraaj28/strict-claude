@@ -13,20 +13,11 @@ It uses `strict-claude` under the hood.
 
 # TODOs
 - Control which websites are accessed via `mitmproxy.sh`
-- Relax the sandbox. Allow bash + access to the cwd?
-```
-    (allow process-exec) ; Need to allow everything
-    (allow file-read* (subpath "/bin")) 
-    (allow file-read* (subpath "/opt/homebrew")) 
-    (allow file-read* (subpath "/usr/bin")) 
-    (allow file-read* (subpath "/")) 
-    (allow file* (subpath "$cwd"))
-```
-    -  If you do that above, the internet can still be accessed via the local
-       proxy in unsafe mode of curl.
-    -  The right way is to configure the mitmproxy also
+- If you do relax, the internet can still be accessed via the local
+  proxy in unsafe mode of curl.
+- The right way is to configure the mitmproxy also
+- Sanitize PATH + fake bash?
 
-- Just combine strict claude + .py
 - Automate the mitmproxy + .. other steps into one command..
 - Websearch still works.
 

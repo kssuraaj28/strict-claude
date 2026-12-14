@@ -1,10 +1,9 @@
-#!/usr/bin/env -S uv run
+#!/usr/bin/env -u VIRTUAL_ENV -S uv run
 """Writes output meant to be sourced by a shell script"""
 # TODO: I'd like to not have .py as the extension
 # pyright: standard
 import json
 import os
-import pwd
 import shutil
 import sys
 import tempfile

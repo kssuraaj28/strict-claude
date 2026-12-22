@@ -1,4 +1,6 @@
 #!/usr/bin/env -u VIRTUAL_ENV -S uv run
+# I think that this unsets VIRTUAL_ENV or something
+# If an existing uv script calls, we'd have a warning I guess
 """Writes output meant to be sourced by a shell script"""
 # TODO: I'd like to not have .py as the extension
 # pyright: standard
@@ -32,6 +34,7 @@ def resolved_binpath(inp: str):
 
 CLAUDE_PATH = resolved_binpath('claude')
 SECURITY_PATH = resolved_binpath('security')
+BASH_PATH = ResolvedPath(Path(__file__).parent / 'bash_norc')
 
 def generate_seatbelt_and_env(claude_cfg_dir: ResolvedPath, proxy_port: int, relax: bool):
     '''relax relaxes so that claude is a better sensible default. 
@@ -60,6 +63,16 @@ def generate_seatbelt_and_env(claude_cfg_dir: ResolvedPath, proxy_port: int, rel
     cwd = ResolvedPath(Path.cwd())
     claude_tmp = ResolvedPath(f"/private/tmp/claude-{os.getuid()}")
 
+    paths = [
+        "/opt/homebrew/bin",
+        "/opt/homebrew/sbin",
+        "/usr/local/bin",
+        "/usr/bin",
+        "/bin",
+        "/usr/sbin",
+        "/sbin",
+    ]
+    paths = [ResolvedPath(f).shlex_quote() for f in paths]
 
     relax_sb: str = ''
     if relax:
@@ -67,9 +80,13 @@ def generate_seatbelt_and_env(claude_cfg_dir: ResolvedPath, proxy_port: int, rel
         # There's a bashrc error, but whatever. I could probable PATH override
         relax_sb =f'''
 (allow process-exec) ; Need to allow everything
-(allow file-read* (subpath "/bin")) 
-(allow file-read* (subpath "/opt/homebrew")) 
-(allow file-read* (subpath "/usr/bin")) 
+(allow file-read* (subpath "/opt/homebrew"))  ; Makes me a little sad
+{('\n'.join([f'(allow file-read* (subpath "{f}"))' for f in paths]))}
+
+(allow file-read* (literal "{BASH_PATH.shlex_quote()}")) 
+
+(allow file-read-metadata (subpath "/"))  ; For some realpath thing
+
 (allow file* (subpath "{ResolvedPath("/tmp").shlex_quote()}")) 
 (allow file* (subpath "{cwd.shlex_quote()}"))'''
 
@@ -103,10 +120,12 @@ def generate_seatbelt_and_env(claude_cfg_dir: ResolvedPath, proxy_port: int, rel
 
 {relax_sb}
 '''
-    env = {k: v for k, v in os.environ.items() if k in {'COLORTERM','LOGNAME', 'PWD', 'PATH', 'HOME', 'TERM', 'USER', 'SHELL'}}
+    env = {k: v for k, v in os.environ.items() if k in {'COLORTERM','LOGNAME', 'PWD', 'HOME', 'TERM', 'USER', 'SHELL'}}
+    env['PATH'] = ":".join(paths)
     env['HTTPS_PROXY'] = proxy_addr
     env['NODE_EXTRA_CA_CERTS'] = proxy_certfile.shlex_quote()
     env['CLAUDE_CONFIG_DIR'] = claude_cfg_dir.shlex_quote()
+    env['CLAUDE_CODE_SHELL'] = BASH_PATH.shlex_quote()
     return sb, env
 
 
@@ -118,4 +137,7 @@ if __name__ == '__main__':
     port = inp_data['proxy_port']
     relax = inp_data['relax']
     sb, env = generate_seatbelt_and_env(cfgdir, port, relax)
-    os.execvpe('sandbox-exec', ['sandbox-exec', '-p', sb, str(CLAUDE_PATH.content) , *sys.argv[1:]], env)
+    os.execvpe('sandbox-exec', ['sandbox-exec', '-p', sb, str(CLAUDE_PATH.content) , *sys.argv[1:]], env)   
+    # os.execvpe('sandbox-exec', ['sandbox-exec', '-p', sb, 'env'], env)
+    # os.execvpe('sandbox-exec', ['sandbox-exec', '-p', sb, '/opt/homebrew/bin/python3', '-c', 'print("hello")'],env)
+

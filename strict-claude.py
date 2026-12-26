@@ -138,6 +138,7 @@ def generate_seatbelt_and_env(inp_data: InputData):
 
 
 def get_inp_data() -> InputData:
+    """Construct InputData. A mix of environment variables and files in the current directory are used"""
     inp_data = json.loads(os.environ["STRICT_CLAUDE_CFG"])
     cfgdir = ResolvedPath(inp_data['claude_cfg_dir'])
     port = inp_data['proxy_port']

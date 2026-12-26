@@ -23,6 +23,7 @@ class InputData:
     claude_cfg_dir : ResolvedPath
     proxy_port : int
     relax : bool
+    extra_sb : str
 
 @dataclass(frozen=True)
 class ResolvedPath:
@@ -88,6 +89,7 @@ def generate_seatbelt_and_env(inp_data: InputData):
 (allow process-exec) ; Need to allow everything
 (allow file-read* (subpath "/opt/homebrew"))  ; Makes me a little sad
 {('\n'.join([f'(allow file-read* (subpath "{f}"))' for f in paths]))}
+{inp_data.extra_sb}
 
 (allow file-read* (literal "{BASH_PATH.shlex_quote()}")) 
 
@@ -135,13 +137,14 @@ def generate_seatbelt_and_env(inp_data: InputData):
     return sb, env
 
 
-
 def get_inp_data() -> InputData:
     inp_data = json.loads(os.environ["STRICT_CLAUDE_CFG"])
     cfgdir = ResolvedPath(inp_data['claude_cfg_dir'])
     port = inp_data['proxy_port']
     relax = inp_data['relax']
-    return InputData(cfgdir,port, relax)
+    extra_sb_path = Path.cwd() / '.strict-claude-sb-extra'
+    extra_sb = extra_sb_path.read_text(encoding="utf-8") if extra_sb_path.is_file() else ''
+    return InputData(cfgdir,port, relax, extra_sb)
 
 
 if __name__ == '__main__':

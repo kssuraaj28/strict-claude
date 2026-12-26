@@ -16,6 +16,15 @@ import requests
 
 
 @dataclass(frozen=True)
+class InputData:
+    '''relax relaxes so that claude is a better sensible default. 
+    You should be able to write to the working directory, and run other commands.
+    In the future, we can be more fine-grained'''
+    claude_cfg_dir : ResolvedPath
+    proxy_port : int
+    relax : bool
+
+@dataclass(frozen=True)
 class ResolvedPath:
     content: Path
     def __init__(self, path: str | Path):
@@ -36,16 +45,13 @@ CLAUDE_PATH = resolved_binpath('claude')
 SECURITY_PATH = resolved_binpath('security')
 BASH_PATH = ResolvedPath(Path(__file__).parent / 'bash_norc')
 
-def generate_seatbelt_and_env(claude_cfg_dir: ResolvedPath, proxy_port: int, relax: bool):
-    '''relax relaxes so that claude is a better sensible default. 
-    You should be able to write to the working directory, and run other commands.
-    In the future, we can be more fine-grained'''
+def generate_seatbelt_and_env(inp_data: InputData):
     # claude_cfg
-    if not claude_cfg_dir.content.is_dir():
-        raise RuntimeError(f"{claude_cfg_dir} is not a valid directory")
+    if not inp_data.claude_cfg_dir.content.is_dir():
+        raise RuntimeError(f"{inp_data.claude_cfg_dir} is not a valid directory")
 
 
-    proxy_addr = f'http://127.0.0.1:{proxy_port}'
+    proxy_addr = f'http://127.0.0.1:{inp_data.proxy_port}'
 
     def gen_proxy_certfile():
         proxy_certfile = Path(tempfile.mkdtemp()) / "mitm-cert.pem"
@@ -75,7 +81,7 @@ def generate_seatbelt_and_env(claude_cfg_dir: ResolvedPath, proxy_port: int, rel
     paths = [ResolvedPath(f).shlex_quote() for f in paths]
 
     relax_sb: str = ''
-    if relax:
+    if inp_data.relax:
         # The /tmp write is a little bit extra, but okay
         # There's a bashrc error, but whatever. I could probable PATH override
         relax_sb =f'''
@@ -99,14 +105,14 @@ def generate_seatbelt_and_env(claude_cfg_dir: ResolvedPath, proxy_port: int, rel
 (allow process-exec (literal "{CLAUDE_PATH.shlex_quote()}")) ; Allow to run the current command
 ; Scratchpad.. Maybe control this too.. Maybe make it a regex of things starting with claude
 (allow file* (subpath "{claude_tmp.shlex_quote()}"))
-(allow file* (subpath "{claude_cfg_dir.shlex_quote()}"))
+(allow file* (subpath "{inp_data.claude_cfg_dir.shlex_quote()}"))
 
 ; I'm curious how claude gets to know the path.
 ; In any case, claude fails without this
 (allow file-read* (literal "{cwd.shlex_quote()}")) 
 (allow file-read* (literal "{proxy_certfile.shlex_quote()}"))
 
-(allow network-outbound (remote ip "localhost:{proxy_port}"))
+(allow network-outbound (remote ip "localhost:{inp_data.proxy_port}"))
 
 (allow file-ioctl  ;Otherwise, the terminal gets cooked
     (regex #"^/dev/ttys[0-9]+$"))
@@ -124,19 +130,23 @@ def generate_seatbelt_and_env(claude_cfg_dir: ResolvedPath, proxy_port: int, rel
     env['PATH'] = ":".join(paths)
     env['HTTPS_PROXY'] = proxy_addr
     env['NODE_EXTRA_CA_CERTS'] = proxy_certfile.shlex_quote()
-    env['CLAUDE_CONFIG_DIR'] = claude_cfg_dir.shlex_quote()
+    env['CLAUDE_CONFIG_DIR'] = inp_data.claude_cfg_dir.shlex_quote()
     env['CLAUDE_CODE_SHELL'] = BASH_PATH.shlex_quote()
     return sb, env
 
 
 
-
-if __name__ == '__main__':
+def get_inp_data() -> InputData:
     inp_data = json.loads(os.environ["STRICT_CLAUDE_CFG"])
     cfgdir = ResolvedPath(inp_data['claude_cfg_dir'])
     port = inp_data['proxy_port']
     relax = inp_data['relax']
-    sb, env = generate_seatbelt_and_env(cfgdir, port, relax)
+    return InputData(cfgdir,port, relax)
+
+
+if __name__ == '__main__':
+    inp_data = get_inp_data()
+    sb, env = generate_seatbelt_and_env(inp_data)
     os.execvpe('sandbox-exec', ['sandbox-exec', '-p', sb, str(CLAUDE_PATH.content) , *sys.argv[1:]], env)   
     # os.execvpe('sandbox-exec', ['sandbox-exec', '-p', sb, 'env'], env)
     # os.execvpe('sandbox-exec', ['sandbox-exec', '-p', sb, '/opt/homebrew/bin/python3', '-c', 'print("hello")'],env)

@@ -143,7 +143,10 @@ def get_inp_data() -> InputData:
     cfgdir = ResolvedPath(inp_data['claude_cfg_dir'])
     port = inp_data['proxy_port']
     relax = inp_data['relax']
-    extra_sb_path = Path.cwd() / '.strict-claude-sb-extra'
+    # TODO: Think about the threat model here. Seems to violate RD a little bit
+    # We could make the file not writable (only writable by root)
+    # However, even if this is modified, it won't take effect until the next run?
+    extra_sb_path = Path.cwd() / '.strict-claude-sb-extra' 
     extra_sb = extra_sb_path.read_text(encoding="utf-8") if extra_sb_path.is_file() else ''
     return InputData(cfgdir,port, relax, extra_sb)
 

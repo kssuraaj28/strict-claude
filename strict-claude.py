@@ -45,6 +45,7 @@ def resolved_binpath(inp: str):
 CLAUDE_PATH = resolved_binpath('claude')
 SECURITY_PATH = resolved_binpath('security')
 BASH_PATH = ResolvedPath(Path(__file__).parent / 'bash_norc')
+EXTRA_SB_PATH = ResolvedPath(Path.cwd() / '.strict-claude-sb-extra')
 
 def generate_seatbelt_and_env(inp_data: InputData):
     # claude_cfg
@@ -96,7 +97,13 @@ def generate_seatbelt_and_env(inp_data: InputData):
 (allow file-read-metadata (subpath "/"))  ; For some realpath thing
 
 (allow file* (subpath "{ResolvedPath("/tmp").shlex_quote()}")) 
-(allow file* (subpath "{cwd.shlex_quote()}"))'''
+(allow file* (subpath "{cwd.shlex_quote()}"))
+(deny file* (literal "{EXTRA_SB_PATH.shlex_quote()}")) 
+'''
+# TODO: This deny thing is really a negative spec.
+# Why is it okay here?
+# We could not have this, and it would still probably work, because the effects of 
+# the update will only hold in the next session
 
     sb = f'''
 (version 1)
@@ -143,10 +150,7 @@ def get_inp_data() -> InputData:
     cfgdir = ResolvedPath(inp_data['claude_cfg_dir'])
     port = inp_data['proxy_port']
     relax = inp_data['relax']
-    # TODO: Think about the threat model here. Seems to violate RD a little bit
-    # We could make the file not writable (only writable by root)
-    # However, even if this is modified, it won't take effect until the next run?
-    extra_sb_path = Path.cwd() / '.strict-claude-sb-extra' 
+    extra_sb_path = EXTRA_SB_PATH.content
     extra_sb = extra_sb_path.read_text(encoding="utf-8") if extra_sb_path.is_file() else ''
     return InputData(cfgdir,port, relax, extra_sb)
 

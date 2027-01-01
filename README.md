@@ -1,3 +1,6 @@
+# Archive notice
+This repository is superseded by: `https://github.com/kssuraaj28/sandbox-manager`
+
 # Controlling AI
 MacOS sandbox for claude
 
